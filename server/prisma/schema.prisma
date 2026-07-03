@@ -1,0 +1,144 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  currency     String   @default("INR")
+  avatar       String?
+  phone        String?
+  location     String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  transactions   Transaction[]
+  budgets        Budget[]
+  categories     Category[]
+  savingsGoals   SavingsGoal[]
+  recurringBills RecurringBill[]
+
+  @@map("users")
+}
+
+model Transaction {
+  id            String            @id @default(cuid())
+  userId        String            @map("user_id")
+  merchant      String
+  description   String            @default("")
+  category      String
+  amount        Float
+  type          TransactionType
+  paymentMethod String            @default("Cash") @map("payment_method")
+  status        TransactionStatus @default(completed)
+  date          DateTime
+  notes         String            @default("")
+  tags          String[]          @default([])
+  location      String            @default("")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, date])
+  @@index([userId, type])
+  @@index([userId, category])
+  @@map("transactions")
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  category    String
+  icon        String   @default("💰")
+  color       String   @default("from-blue-500 to-indigo-600")
+  glowColor   String   @default("shadow-blue-500/20") @map("glow_color")
+  progressColor String @default("#6383FF") @map("progress_color")
+  limitAmount Float    @map("limit_amount")
+  description String   @default("")
+  period      String   @default("monthly")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("budgets")
+}
+
+model Category {
+  id        String       @id @default(cuid())
+  userId    String       @map("user_id")
+  name      String
+  icon      String       @default("📂")
+  color     String       @default("text-blue-400")
+  bg        String       @default("bg-blue-500/10")
+  type      CategoryType @default(expense)
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("categories")
+}
+
+model SavingsGoal {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  label         String
+  currentAmount Float    @default(0) @map("current_amount")
+  targetAmount  Float    @map("target_amount")
+  color         String   @default("bg-primary")
+  shadowColor   String   @default("shadow-primary/20") @map("shadow_color")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("savings_goals")
+}
+
+model RecurringBill {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String
+  amount    Float
+  dueDay    Int      @map("due_day")
+  icon      String   @default("💳")
+  color     String   @default("bg-blue-500/15 text-blue-400")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recurring_bills")
+}
+
+enum TransactionType {
+  income
+  expense
+}
+
+enum TransactionStatus {
+  completed
+  pending
+  failed
+}
+
+enum CategoryType {
+  income
+  expense
+  both
+}
